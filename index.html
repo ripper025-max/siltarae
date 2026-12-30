@@ -7,7 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="실타래 풀기">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<script>
+// 아이폰은 manifest가 없어야 홈 화면 아이콘이 지금 주소(기록이 담긴 주소)를 그대로 기억한다
+window.isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+if(!isIOS)document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="manifest.webmanifest">');
+</script><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <meta property="og:title" content="실타래 풀기"><meta property="og:description" content="실을 풀어 그림을 완성하는 1000탄 퍼즐">
 <meta property="og:image" content="https://ripper025-max.github.io/siltarae/icon-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -42,8 +46,8 @@ button:focus-visible{outline:3px solid #ffd83a;outline-offset:2px}
 #top{display:flex;gap:10px;padding:14px;align-items:center}
 #acct{margin-left:auto;position:relative;white-space:nowrap}#acct::after{content:'';position:absolute;inset:-7px 0}#acct svg{fill:#8b92a8}#acct[data-s=on] svg{fill:#35b52a}
 #acct span{overflow:hidden;text-overflow:ellipsis;max-width:128px}#acct svg{flex:none}
-#nick{width:100%;height:56px;border:3px solid #8b8df0;border-radius:16px;background:#fff;color:#2c3170;font:22px Jua,sans-serif;text-align:center;user-select:text;-webkit-user-select:text}#nick:focus{outline:3px solid #ffb020}
-#card #nerr{color:#c51f36;font-size:16px;margin:6px 0 10px;min-height:22px}#card .sm{font-size:15px;margin:0 0 16px}#card .sm a{color:#2459b8}
+#nick,#code{width:100%;height:56px;border:3px solid #8b8df0;border-radius:16px;background:#fff;color:#2c3170;font:22px Jua,sans-serif;text-align:center;user-select:text;-webkit-user-select:text}#nick:focus,#code:focus{outline:3px solid #ffb020}
+#card #code{font-size:16px}#card #nerr{color:#c51f36;font-size:16px;margin:6px 0 10px;min-height:22px}#card .sm{font-size:15px;margin:0 0 16px}#card .sm a{color:#2459b8}
 a.big{display:grid;place-items:center;text-decoration:none}
 #logo{text-align:center;font-size:clamp(38px,8vh,58px);line-height:.95;color:#fff;margin:2px 0 6px;-webkit-text-stroke:9px #3a46b5;paint-order:stroke fill;font-weight:400}
 #logo span{color:#ffd22e;display:block}
@@ -313,8 +317,20 @@ const num=(v,a,b,d)=>Number.isFinite(v)?clamp(Math.floor(v),a,b):d;
 const clean=o=>{o=o&&typeof o==='object'?o:{};return{lv:num(o.lv,1,MAX+1,1),coin:num(o.coin,0,1e9,500),b:[0,1,2].map(i=>num(o.b?.[i],0,1e6,2)),snd:o.snd!==false,seen:{...o.seen},id:okId(o.id)?o.id:'',t:num(o.t,0,1e15,0)}};
 const load=k=>{try{return clean(JSON.parse(disk.get(k)))}catch{return clean()}};
 let K=disk.get(KEY+'-last')||KEY;const S=load(K);
-const keep=()=>disk.set(K,JSON.stringify(S)),save=()=>{S.t=Date.now();keep();push()};
+// 기록을 짧은 글자로 바꿔 옮긴다. #s= 홈 화면 아이콘용, #k= 카톡에서 브라우저로 넘어올 때용
+const pack=()=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([S.id,S.lv,S.coin,S.b,S.snd?1:0,Object.keys(S.seen),S.t])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unpack=c=>{try{const a=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.trim().replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));const o=clean({id:a[0],lv:a[1],coin:a[2],b:a[3],snd:a[4]!==0,seen:Object.fromEntries(a[5].map(k=>[k,1])),t:a[6]});return o.id?o:null}catch{return null}};
+const kakao=/KAKAOTALK/i.test(navigator.userAgent),asApp=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const stamp=()=>{if(window.isIOS&&!asApp&&!kakao&&S.id)try{history.replaceState(null,'','#s='+pack())}catch{}};
+const keep=()=>{disk.set(K,JSON.stringify(S));stamp()},save=()=>{S.t=Date.now();keep();push()};
 const ahead=(a,b)=>a.lv>b.lv||a.lv===b.lv&&a.t>b.t;
+{const m=/^#([sk])=(.+)$/.exec(location.hash),o=m&&unpack(m[2]);
+  // 남이 보낸 주소에 기록이 섞여 있어도 받아들이지 않도록, #s=는 홈 화면 아이콘으로 열었을 때만 쓴다
+  if(o&&(m[1]==='s'?asApp&&!S.id:!S.id||ahead(o,S))){Object.assign(S,o);keep()}
+  if(m&&!asApp)try{history.replaceState(null,'',location.pathname)}catch{}
+  stamp();
+  // 카톡 안에서 열면 사파리나 크롬으로 넘긴다
+  if(kakao){const go=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+location.pathname+(S.id?'#k='+pack():''));go();window.goOut=go}}
 const cloud={state:'wait',uid:null,ref:null,ready:false,busy:false,timer:0};
 const setCloud=v=>{cloud.state=v;const e=$('acct');e.dataset.s=v;e.lastChild.textContent=S.id||{wait:'확인 중',on:'아이디',off:'아이디'}[v];if(v!=='wait'&&!S.id&&!G)gate()};
 const adopt=o=>{Object.assign(S,o);keep();if(!G)home()};
@@ -485,7 +501,13 @@ const closeModal=()=>{$('modal').hidden=true};
 function pay(i){if(S.coin<PRICE){toast('코인이 모자라요. 레벨을 깨면 코인을 받아요');return false}S.coin-=PRICE;S.b[i]++;save();hud();coins();tone(800,.15,.08,'triangle',1200);return true}
 function buy(i){modal(BOOST[i][0],`<div style="width:72px;margin:auto">${homeIcon(i)}</div><p>${BOOST[i][1]}<br>가진 코인 ${S.coin}개</p>`,[[`코인 ${PRICE}개로 사기`,()=>{if(pay(i))closeModal()}]],closeModal)}
 function shop(x=closeModal){modal('상점',`<p>가진 코인 ${S.coin}개</p><div class="row" style="gap:10px">${BOOST.map((b,i)=>`<div class="item">${homeIcon(i)}<div>${b[0]} (${S.b[i]}개)<small>${b[1]}</small></div><button data-buy="${i}">${PRICE}</button></div>`).join('')}</div>`,[],x)}
-function settings(){const inG=$('home').hidden;modal('설정','',[[S.snd?'소리 끄기':'소리 켜기',()=>{S.snd=!S.snd;save();settings()},'b'],...(inG?[['다시 하기',()=>{start(G.n)},'y'],['홈으로',()=>{home()}]]:[])],closeModal);}
+function moveSave(){const code=S.id?pack():'';
+  modal('기록 옮기기',`<p class="sm">${code?'코드를 복사해서 새 폰이나 다른 브라우저의 이 화면에 붙여 넣으면 이어서 할 수 있어요.':'전에 하던 곳에서 복사한 코드를 붙여 넣어 주세요.'}</p><input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="기록 코드" placeholder="받은 코드 붙여넣기"><p id="nerr" role="alert"></p>`,
+    [...(code?[['내 코드 복사',async()=>{let ok=false;try{await navigator.clipboard.writeText(code);ok=true}catch{const i=$('code');i.value=code;i.select();try{ok=document.execCommand('copy')}catch{}}toast(ok?'복사했어요. 새로 할 곳에 붙여 넣으세요':'위 칸의 코드를 길게 눌러 복사하세요',3000)},'y']]:[]),
+    ['코드로 불러오기',()=>{const o=unpack($('code').value);if(!o){$('nerr').textContent='코드가 맞지 않아요. 전체를 다시 복사해 주세요';return}
+      const use=()=>{Object.assign(S,o);save();setCloud(cloud.state);home();toast(o.id+'님 기록을 불러왔어요',2500)};
+      if(S.id&&S.lv>1)modal('바꿀까요?',`<p>지금 기록 ${Math.min(S.lv,MAX)}탄을 지우고<br>${o.id}님의 ${Math.min(o.lv,MAX)}탄 기록으로 바꿔요.</p>`,[['바꾸기',use],['그만두기',moveSave,'b']],moveSave);else use()}]],()=>S.id?closeModal():gate())}
+function settings(){const inG=$('home').hidden;modal('설정','',[[S.snd?'소리 끄기':'소리 켜기',()=>{S.snd=!S.snd;save();settings()},'b'],...(inG?[['다시 하기',()=>{start(G.n)},'y'],['홈으로',()=>{home()}]]:[['기록 옮기기',moveSave,'y'],...(kakao?[['사파리·크롬으로 열기',()=>goOut()]]:[])])],closeModal);}
 const paint=(c,n)=>{const L=levelSpec(n),px=makePicture(n,L.W,L.H,L.maxCol),x=c.getContext('2d');c.width=L.W;c.height=L.H;px.forEach((p,i)=>{x.fillStyle=PAL[p];x.fillRect(i%L.W,i/L.W|0,1,1)});return c};
 const thumb=()=>$('card').querySelector('h2').after(paint(document.createElement('canvas'),G.n));
 // 작품집: 화면에 보이는 그림만 그린다
@@ -510,10 +532,10 @@ function coins(){$('co').textContent=S.coin}
 // 처음에는 자기 아이디를 만들어야 시작할 수 있다
 function gate(change){
   modal(change?'아이디 바꾸기':'아이디 만들기',`<p>${change?'새 아이디를 적어 주세요.':'게임에서 쓸 아이디를 적어 주세요.'}</p><input id="nick" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="아이디" placeholder="한글·영문·숫자 2~12자"><p id="nerr" role="alert"></p>`,
-    [[change?'바꾸기':'이 아이디로 시작',()=>{const v=$('nick').value.trim();if(!okId(v)){$('nerr').textContent='한글, 영문, 숫자로 2~12자를 적어 주세요';return}S.id=v;save();setCloud(cloud.state);home()}]],change?closeModal:null);
-  $('nick').value=S.id;$('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('card').querySelector('.row .big:last-child').click()};}
+    [[change?'바꾸기':'이 아이디로 시작',()=>{const v=$('nick').value.trim();if(!okId(v)){$('nerr').textContent='한글, 영문, 숫자로 2~12자를 적어 주세요';return}S.id=v;save();setCloud(cloud.state);home()}],...(change?[]:[['하던 기록 가져오기',moveSave,'b']])],change?closeModal:null);
+  $('nick').value=S.id;$('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('card').querySelector('.row .big').click()};}
 function account(){const on=cloud.state==='on',off=cloud.state==='off';
-  modal(S.id||'내 기록',`<p>${on?'로그인한 클로드 계정에 저장되고 있어요.<br>다른 폰에서도 같은 계정으로 열면 이어서 할 수 있어요.':off?'기록은 이 폰에 자동으로 저장돼요.<br>같은 폰, 같은 브라우저로 열면 이어서 할 수 있어요.':'계정을 확인하고 있어요. 그동안의 기록은 이 폰에 저장돼요.'}</p>`,[['아이디 바꾸기',()=>gate(true),'y']],closeModal);}
+  modal(S.id||'내 기록',`<p>${on?'로그인한 클로드 계정에 저장되고 있어요.<br>다른 폰에서도 같은 계정으로 열면 이어서 할 수 있어요.':off?'기록은 이 폰에 자동으로 저장돼요.<br>폰을 바꿀 때는 설정의 기록 옮기기를 써 주세요.':'계정을 확인하고 있어요. 그동안의 기록은 이 폰에 저장돼요.'}</p>`,[['아이디 바꾸기',()=>gate(true),'y']],closeModal);}
 $('acct').onclick=()=>S.id?account():cloud.state==='wait'?toast('잠시만요, 기록을 불러오고 있어요'):gate();
 function home(){G=null;mode='';closeModal();$('toast').classList.remove('on');$('home').hidden=false;coins();
   const at=Math.min(S.lv,MAX);let h='';for(let n=Math.min(MAX,S.lv+4);n>=Math.max(1,S.lv-40);n--){const t=levelSpec(n).tag;h+=`<button class="n ${n===at?'cur':n<S.lv?'done':''}" data-n="${n}" ${n>S.lv?'disabled':''}>${n}${t?`<small>${t}</small>`:''}</button>`+(n>1?'<div class="l"></div>':'')}
