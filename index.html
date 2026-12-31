@@ -17,9 +17,10 @@ if(!isIOS)document.head.insertAdjacentHTML('beforeend','<link rel="manifest" hre
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{height:100%;background:#3c479c}
-body{height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-body{color-scheme:light;margin:0;background:#3c479c;color:#2c3170;font:17px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html{height:100%;background:#4350ab}
+body{height:var(--h,100dvh);padding:var(--t,env(safe-area-inset-top)) 0 var(--b,env(safe-area-inset-bottom))}
+#probe{position:fixed;visibility:hidden;pointer-events:none;top:0;width:1px;height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body{color-scheme:light;margin:0;background:linear-gradient(#3c479c 50%,#4350ab 50%);color:#2c3170;font:17px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 button:focus-visible{outline:3px solid #ffd83a;outline-offset:2px}
 [hidden]{display:none!important}
@@ -30,6 +31,7 @@ button:focus-visible{outline:3px solid #ffd83a;outline-offset:2px}
 #hud{position:absolute;inset:10px 10px auto;display:flex;justify-content:space-between;pointer-events:none}
 #hud>div{display:grid;gap:6px;justify-items:start}
 #hud button{pointer-events:auto}
+#hud.row>div{display:flex;align-items:center;gap:8px}#hud.row>div:last-child{flex-direction:row-reverse}#hud.row .gear{width:34px;height:34px;position:relative}#hud.row .gear::after{content:"";position:absolute;inset:-6px}
 .gear{width:44px;height:44px;border-radius:50%;background:#eef4ff;box-shadow:0 3px 0 #9aa3dc;display:grid;place-items:center}
 .gear svg{width:28px}
 #combo{position:absolute;top:56px;left:50%;width:38%;transform:translateX(-50%);height:13px;border-radius:9px;background:#4b4c98;border:2px solid #d9e2ff;overflow:hidden;opacity:0;transition:opacity .2s}
@@ -93,6 +95,7 @@ a.big{display:grid;place-items:center;text-decoration:none}
 .item svg{width:40px;height:40px}.item small{color:#5b61a0;font-size:14px;display:block}
 .item button{background:#4fc926;color:#fff;border-radius:12px;min-height:44px;padding:0 12px;box-shadow:0 3px 0 #2f8f13}
 </style></head><body>
+<div id="probe"></div>
 <div id="app">
 <canvas id="cv" aria-label="실타래 게임판"></canvas>
 <div id="hud"><div><div class="pill"><svg viewBox="0 0 24 24"><g fill="#f0a02a" stroke="#8a4a10" stroke-width="1.4"><rect x="6" y="7" width="12" height="11"/><ellipse cx="12" cy="18.5" rx="8" ry="3"/><ellipse cx="12" cy="6.5" rx="8" ry="3"/></g></svg><span id="hs"></span></div><div class="pill"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.200 4.700 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.8z" fill="#ffd02a" stroke="#c98500" stroke-width="1.300" stroke-linejoin="round"/></svg><span id="hst"></span></div></div>
@@ -428,10 +431,17 @@ const spend=i=>{S.b[i]--;save();mode='';hud()};
 function cut(j){const s=G.slots[j];while(s.k){let best=-1,at=1e9;G.cols.forEach((a,c)=>{const k=a.indexOf(s.c);if(k>=0&&k<at){at=k;best=c}});if(best<0)break;G.cols[best].splice(at,1);G.off[best]=Math.min(4,G.off[best]+1);G.left--;s.k--}finish(j)}
 
 /* ---------- 화면 배치 ---------- */
-function layout(){const bw=innerWidth,bh=$('app').clientHeight||innerHeight,w=Math.min(bw,bh/1.62);$('app').style.width=w+'px';dpr=Math.min(devicePixelRatio||1,2.5);cv.width=w*dpr;cv.height=bh*dpr;VH=400*bh/w;sprites.clear();
+// 아이폰 홈 화면 앱은 화면 높이를 짧게 알려 주고 시계 자리를 흐리게 덮는다. 직접 재서 맞춘다.
+function fitApp(){if(!window.isIOS||!asApp)return;const c=getComputedStyle($('probe')),st=document.documentElement.style,port=innerWidth<innerHeight;
+  let t=parseFloat(c.paddingTop)||0,b=parseFloat(c.paddingBottom)||0;const full=port?screen.height:innerHeight,h=Math.min(full,Math.max(innerHeight,$('probe').offsetHeight));
+  if(port&&!t&&h>=full-4&&full>=800){t=59;b=b||34}
+  st.setProperty('--h',h+'px');st.setProperty('--t',(t?t+6:0)+'px');st.setProperty('--b',Math.round(b*.55)+'px')}
+function layout(){fitApp();const bw=innerWidth,bh=$('app').clientHeight||innerHeight,w=Math.min(bw,bh/1.62);$('app').style.width=w+'px';dpr=Math.min(devicePixelRatio||1,2.5);cv.width=w*dpr;cv.height=bh*dpr;VH=400*bh/w;sprites.clear();
   if(!G)return;const L=G.L,bot=VH-84;
-  X.ch=Math.min(47,VH*.375/L.rows);X.cw=Math.min(388/L.C,X.ch*1.45);X.bw=X.cw*L.C;X.bx=200-X.bw/2;X.by=bot-X.ch*L.rows;
-  X.sy=X.by-52;const room=X.sy-32;X.ps=Math.min(356/L.W,room/L.H);X.pw=X.ps*L.W;X.px=200-X.pw/2;X.pb=room;X.qs=Math.min(room/L.H,X.ps*1.3)}
+  // 세로로 넉넉하면 점수판을 그림 위에 따로 두고, 판이 작은 레벨은 칸을 키워 빈 곳을 없앤다
+  const top=VH>=720?50:0;$('hud').classList.toggle('row',top>0);$('combo').style.top=(top?58:56)+'px';$('toast').style.top=(top?82:104)+'px';
+  const want=356/L.W*L.H*1.12;X.ch=Math.min(66,Math.max(Math.min(47,VH*.375/L.rows),(bot-84-top-want)/L.rows));X.cw=Math.min(388/L.C,X.ch*1.45);X.bw=X.cw*L.C;X.bx=200-X.bw/2;X.by=bot-X.ch*L.rows;
+  X.sy=X.by-52;const room=X.sy-32-top;X.ps=Math.min(356/L.W,room/L.H);X.pw=X.ps*L.W;X.px=200-X.pw/2;X.pt=top;X.pb=room+top;X.qs=Math.min(room/L.H,X.ps*1.3)}
 const cellPos=i=>({x:X.bx+(i%G.L.C+.5)*X.cw,y:X.by+((i/G.L.C|0)+.5)*X.ch});
 const slotPos=j=>{const n=G.slots.length+1,w=Math.min(44,384/n);return{x:200+(j-(n-1)/2)*w,y:X.sy,w}};
 
@@ -454,11 +464,11 @@ const drawSpool=(c,f,x,y,s)=>g.drawImage(spool(c,f),x-22*s,y-28*s,44*s,56*s);
 function draw(){if(!G)return;const k=cv.width/400,L=G.L;g.setTransform(k,0,0,k,0,0);
   g.fillStyle='#cdd0fa';g.fillRect(0,0,400,VH);g.fillStyle='#4350ab';g.fillRect(0,X.by-7,400,VH);g.fillStyle='#353f94';g.fillRect(0,X.by-7,400,4);
   // 그림 액자
-  g.fillStyle='#343a5c';g.fillRect(X.px,0,X.pw,X.pb);
-  const ps=X.ps;g.save();g.beginPath();g.rect(X.px,0,X.pw,X.pb);g.clip();
+  g.fillStyle='#343a5c';g.fillRect(X.px,X.pt,X.pw,X.pb-X.pt);
+  const ps=X.ps;g.save();g.beginPath();g.rect(X.px,X.pt,X.pw,X.pb-X.pt);g.clip();
   const im=PAL.map((_,c)=>stitch(c));
   for(let c=0;c<L.W;c++){const a=G.cols[c],x=X.px+c*ps,o=G.off[c];for(let i=0;i<a.length;i++)g.drawImage(im[a[i]],x,X.pb-(i+1+o)*X.qs,ps+.4,X.qs+.4)}g.restore();
-  for(const x of[X.px-11,X.px+X.pw]){g.fillStyle='#c97645';g.fillRect(x,0,11,X.pb+7);g.fillStyle='#eea274';g.fillRect(x+2,0,6,X.pb+4)}
+  for(const x of[X.px-11,X.px+X.pw]){g.fillStyle='#c97645';g.fillRect(x,X.pt,11,X.pb-X.pt+7);g.fillStyle='#eea274';g.fillRect(x+2,X.pt,6,X.pb-X.pt+4)}if(X.pt){g.fillStyle='#c97645';rr(g,X.px-14,X.pt-6,X.pw+28,9,4);g.fill();g.fillStyle='#eea274';rr(g,X.px-12,X.pt-5,X.pw+24,5,2);g.fill()}
   g.fillStyle='#8d92cf';g.fillRect(X.px,X.pb,X.pw,3);
   // 칸
   const n=G.slots.length;for(let j=0;j<=n;j++){const p=slotPos(j),w=p.w-5;g.fillStyle=j===n?'#7ea6f2':'#8f91dc';rr(g,p.x-w/2,p.y-6,w,26,6);g.fill();g.fillStyle=j===n?'#9cc0ff':'#a9abec';rr(g,p.x-w/2+2,p.y-3,w-4,21,5);g.fill();
@@ -554,5 +564,8 @@ addEventListener('resize',layout);const fit=new ResizeObserver(()=>{if(Math.abs(
 let last=0;const frame=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if($('modal').hidden)update(dt);draw();requestAnimationFrame(frame)};
 layout();home();requestAnimationFrame(frame);connect();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 켜 둔 채로 있던 게임도 홈 화면으로 돌아오면 새 버전으로 바꾼다
+const VER='3';async function renew(){if(document.hidden||G||!$('modal').hidden||!$('album').hidden||!$('end').hidden)return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&v!==VER&&!G&&sessionStorage.getItem('renew')!==v){sessionStorage.setItem('renew',v);location.reload()}}catch{}}
+document.addEventListener('visibilitychange',renew);
 window.woolDebug={cloud,save,ending,beatable,moving,colOf,start,update,take,canTake,makeLevel,makePicture,levelSpec,PAL,get G(){return G},S};
 }</script></body></html>
