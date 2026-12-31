@@ -91,6 +91,7 @@ a.big{display:grid;place-items:center;text-decoration:none}
 #card .x{position:absolute;right:-14px;top:-20px;width:44px;height:44px;border-radius:14px;background:#f2495c;color:#fff;font-size:24px;box-shadow:0 0 0 3px #fff}
 #card .row{display:grid;gap:18px}
 #card canvas{width:190px;height:auto;border-radius:12px;border:6px solid #e79a68;display:block;margin:0 auto 12px;image-rendering:pixelated}
+#card .how{grid-template-columns:56px 1fr}#card .how canvas{width:56px;height:56px;border:0;margin:0;border-radius:10px;image-rendering:auto}
 .item{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;text-align:left;background:#fff;border-radius:16px;padding:9px 10px;font-size:16px;line-height:1.25}
 .item svg{width:40px;height:40px}.item small{color:#5b61a0;font-size:14px;display:block}
 .item button{background:#4fc926;color:#fff;border-radius:12px;min-height:44px;padding:0 12px;box-shadow:0 3px 0 #2f8f13}
@@ -115,7 +116,8 @@ a.big{display:grid;place-items:center;text-decoration:none}
 <canvas id="cf"></canvas>
 </div>
 <script>{
-const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),TAU=Math.PI*2;
+const $=i=>document.getElementById(i),cv=$('cv'),TAU=Math.PI*2;
+let g=cv.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -372,8 +374,9 @@ const moving=()=>G.slots.some(s=>s&&(s.fly<1||!s.k||colOf(s)>=0));
 function start(n){if(!S.id)return cloud.state==='wait'?toast('잠시만요, 기록을 불러오고 있어요'):gate();
   let L,t=0;do L=makeLevel(n,t);while(!beatable(L)&&++t<60);
   G=newGame(L);mode='';reveal();$('home').hidden=$('album').hidden=true;closeModal();layout();hud();
-  const tips=[[1,'서 있는 실패를 누르면 칸으로 가서, 그림 맨 아랫줄에 있는 같은 색 실을 풀어요'],[L.B.some(b=>b.hid),'물음표 실패는 길이 열려야 색이 보여요','hid'],[L.B.some(b=>b.ice),'얼음은 길이 열린 뒤 실패 3개를 완성하면 깨져요','ice'],[L.B.some(b=>b.l!==undefined),'묶인 실패 두 개는 함께 움직여서 빈칸 2개가 필요해요','link'],[L.B.some(b=>b.t==='g'),'상자는 앞 칸이 비면 숫자만큼 새 실패를 내보내요','gen']];
-  if(n===1)toast(tips[0][1],6000);else{const t=tips.slice(1).find(t=>t[0]&&!S.seen[t[2]]);if(t){S.seen[t[2]]=1;save();toast(t[1],5000)}}
+  if(n===1)toast('서 있는 실패를 누르면 칸으로 가서, 그림 맨 아랫줄에 있는 같은 색 실을 풀어요',6000);
+  else{const has={gen:L.B.some(b=>b.t==='g'),ice:L.B.some(b=>b.ice),link:L.B.some(b=>b.l!==undefined),hid:L.B.some(b=>b.hid)},fresh=Object.keys(HELP).filter(k=>has[k]&&!S.seen[k+'2']);
+    if(fresh.length){for(const k of fresh)S.seen[k+'2']=1;save();help(fresh,'새로 나왔어요!',closeModal)}}
 }
 function reveal(){const B=G.B;for(const b of B)if(b.t==='g'){const o=B[b.o];if(o.t==='e'&&b.q.length){B[b.o]={t:'s',s:b.q.shift(),ice:0,born:.25,from:B.indexOf(b)}}if(!b.q.length)Object.assign(b,{t:'e'})}
   G.exp=exposure(B.map(b=>b.t==='e'),G.L.C);B.forEach((b,i)=>{if(b.t==='s'&&G.exp[i])b.hid=0})}
@@ -424,7 +427,7 @@ function update(dt){if(!G)return;const RATE=17;G.time+=dt;
 const BOOST=[['칸 추가','빈칸을 하나 늘려요'],['콕 집기','막힌 실패도 바로 꺼내요'],['가위','칸에 있는 실패 하나를 바로 완성해요']],PRICE=200;
 function useBoost(i){if(!G||G.over)return;if(mode===i){mode='';return hud()}
   if(!S.b[i])return buy(i);
-  if(i===0){if(G.extra>=2)return toast('한 판에 두 번까지만 늘릴 수 있어요',1800);G.extra++;G.slots.push(null);spend(0);tone(600,.2,.08,'triangle',900)}
+  if(i===0){if(G.extra>=2)return toast('한 판에 두 번까지만 늘릴 수 있어요',1800);return modal('칸 추가',`<div style="width:72px;margin:auto">${homeIcon(0)}</div><p>아이템을 써서 빈칸을 하나 늘릴까요?<br>지금 ${S.b[0]}개 있어요</p>`,[['쓰기',()=>{closeModal();G.extra++;G.slots.push(null);spend(0);tone(600,.2,.08,'triangle',900)}],['안 쓰기',closeModal,'b']],closeModal)}
   else{if(i===2&&!G.slots.some(s=>s&&s.fly===1))return toast('칸에 실패가 있을 때 쓸 수 있어요',1800);mode=i;toast(i===1?'꺼낼 실패를 고르세요':'완성할 실패를 칸에서 고르세요',2500)}
   hud()}
 const spend=i=>{S.b[i]--;save();mode='';hud()};
@@ -488,7 +491,7 @@ function draw(){if(!G)return;const k=cv.width/400,L=G.L;g.setTransform(k,0,0,k,0
     const st=G.stand[i];
     if(st&&!b.ice){const e=st<1?1+Math.sin(st*Math.PI)*.16:1;drawSpool(b.s.c,0,x,y-5*z,q*.92*e)}
     else g.drawImage(disc(b.s.c,b.hid?1:0),x-22*q,y-19*q,44*q,40*q);
-    if(b.ice){const s=19*z;g.fillStyle='#48d3efb8';rr(g,x-s,y-s,s*2,s*2,7*z);g.fill();g.strokeStyle='#c9f8ff';g.lineWidth=2*z;g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(x-s*.6,y-s*.2);g.lineTo(x-s*.2,y-s*.65);if(b.ice<3){g.moveTo(x-s,y+s*.3);g.lineTo(x-s*.1,y);g.lineTo(x+s*.3,y+s)}if(b.ice<2){g.moveTo(x-s*.1,y);g.lineTo(x+s*.5,y-s*.3);g.lineTo(x+s*.4,y-s)}g.stroke();outText(b.ice,x+s*.65,y+s*.95,14*z,'#fff','#1784a8')}
+    if(b.ice)iceAt(b,x,y,z);
     if(mode===1){g.strokeStyle='#ffb21e';g.lineWidth=2.500;rr(g,p.x-X.cw/2+2,p.y-X.ch/2+2,X.cw-4,X.ch-5,6);g.stroke()}});
   // 날아가는 실패
   G.slots.forEach((s,j)=>{if(!s||s.fly>=1)return;const p=slotPos(j),t=s.fly*s.fly*(3-2*s.fly);g.save();g.translate(lerp(s.from[0],p.x,t),lerp(s.from[1],p.y-4,t)-Math.sin(t*Math.PI)*26);g.rotate(Math.sin(t*Math.PI)*.7);drawSpool(s.c,0,0,0,lerp(z,p.w/44*.86,t)*(1+Math.sin(t*Math.PI)*.25));g.restore()});
@@ -498,8 +501,24 @@ function draw(){if(!G)return;const k=cv.width/400,L=G.L;g.setTransform(k,0,0,k,0
     if(f.t==='star'){const t=(f.a/.75)**2,x=lerp(f.x,24,t),y=lerp(f.y,64,t);g.strokeStyle='#fff6a8aa';g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.lineTo(lerp(f.x,24,Math.max(0,t-.14)),lerp(f.y,64,Math.max(0,t-.14)));g.stroke();starPath(x,y,12,f.a*7);g.fillStyle='#ffd02a';g.strokeStyle='#c98500';g.lineWidth=2;g.fill();g.stroke()}
     if(f.t==='txt'){g.globalAlpha=Math.min(1,(1-f.a)*3);outText(f.s,f.x,f.y-f.a*16,30*Math.min(1,.5+f.a*5),'#6fe0ff','#2456b8');g.globalAlpha=1}}
   $('combo').style.opacity=G.ct>0?1:0;$('combo').firstChild.style.width=G.ct*100+'%'}
-function box(b,x,y,z){const s=18*z;g.save();g.translate(x,y);g.rotate((b.d-2)*Math.PI/2);g.fillStyle='#6a51d8';rr(g,-s,-s,s*2,s*2.050,8*z);g.fill();g.fillStyle='#9a84ff';rr(g,-s+2*z,-s,s*2-4*z,s*1.300,7*z);g.fill();g.fillStyle='#4a35ac';g.beginPath();g.arc(0,s*1.02,s*.62,Math.PI,0);g.fill();g.restore();
-  g.fillStyle='#e8e2ff';g.beginPath();g.arc(x,y-2*z,9.500*z,0,TAU);g.fill();outText(b.q.length,x,y+4.500*z,19*z,'#fff','#2f2478')}
+function iceAt(b,x,y,z){const s=19*z;g.fillStyle='#48d3efb8';rr(g,x-s,y-s,s*2,s*2,7*z);g.fill();g.strokeStyle='#c9f8ff';g.lineWidth=2*z;g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(x-s*.6,y-s*.2);g.lineTo(x-s*.2,y-s*.65);if(b.ice<3){g.moveTo(x-s,y+s*.3);g.lineTo(x-s*.1,y);g.lineTo(x+s*.3,y+s)}if(b.ice<2){g.moveTo(x-s*.1,y);g.lineTo(x+s*.5,y-s*.3);g.lineTo(x+s*.4,y-s)}g.stroke();outText(b.ice,x+s*.65,y+s*.95,14*z,'#fff','#1784a8')}
+// 실패가 나오는 상자: 다음에 나올 실패가 보이고, 화살표가 나오는 쪽을 가리킨다
+function box(b,x,y,z){const w=17*z,I='#4a2a10',[ax,ay]=[[0,-1],[1,0],[0,1],[-1,0]][b.d];
+  g.lineJoin='round';g.strokeStyle=I;g.lineWidth=2*z;g.fillStyle='#6b3f1c';rr(g,x-w,y-9*z,w*2,12*z,3*z);g.fill();g.stroke();
+  if(b.q.length)drawSpool(b.q[0].c,1,x+(b.d?0:7*z),y-6*z,z*.52);
+  g.fillStyle='#d9964f';rr(g,x-w-1.5*z,y-1*z,w*2+3*z,19*z,3*z);g.fill();g.stroke();g.fillStyle='#efb473';g.fillRect(x-w,y+.5*z,w*2,3*z);
+  outText(b.q.length+'개',x,y+14*z,14*z,'#fff',I);
+  const cx=x+ax*19*z-(b.d?0:8*z),cy=y+ay*(b.d?17:15)*z,k=7*z;g.beginPath();g.moveTo(cx+ax*k,cy+ay*k);g.lineTo(cx-ax*k*.35-ay*k,cy-ay*k*.35-ax*k);g.lineTo(cx-ax*k*.35+ay*k,cy-ay*k*.35+ax*k);g.closePath();g.strokeStyle='#fff';g.lineWidth=4*z;g.stroke();g.fillStyle='#ff4d3d';g.fill()}
+// 설명 카드용 그림
+const HELP={gen:['실패 상자','화살표 쪽 칸이 비면 상자에서 실패가 하나씩 나와요. 숫자는 남은 개수예요.'],ice:['얼음','길이 열린 뒤 다른 실패 3개를 완성하면 깨져요. 숫자는 남은 횟수예요.'],link:['묶인 실패','두 개가 같이 움직여요. 빈칸이 2개 있어야 꺼낼 수 있어요.'],hid:['물음표','길이 열리면 무슨 색인지 보여요.']};
+function helpIcon(k){const c=document.createElement('canvas'),old=g,m=3;c.width=c.height=56*m;g=c.getContext('2d');g.scale(m,m);g.fillStyle='#dcecfd';rr(g,1,1,54,54,10);g.fill();
+  if(k==='gen')box({d:1,q:[{c:PINK},{c:BLUE},{c:LIME}]},26,28,1.15);
+  if(k==='ice'){g.drawImage(disc(BLUE,0),6,8,44,40);iceAt({ice:3},28,28,1.1)}
+  if(k==='link'){g.strokeStyle='#5d49c9';g.lineWidth=5;rr(g,4,14,48,30,15);g.stroke();g.strokeStyle='#a793ff';g.lineWidth=2.5;g.stroke();drawSpool(RED,0,17,27,.62);drawSpool(YELLOW,0,39,27,.62)}
+  if(k==='hid')g.drawImage(disc(PINK,1),6,9,44,40);
+  g=old;return c}
+function help(keys,title,done){modal(title,`<div class="row" style="gap:10px;margin-bottom:18px">${keys.map(k=>`<div class="item how" data-k="${k}"><div>${HELP[k][0]}<small>${HELP[k][1]}</small></div></div>`).join('')}</div>`,[['알겠어요',done]],done);
+  $('card').querySelectorAll('.how').forEach(e=>e.prepend(helpIcon(e.dataset.k)))}
 
 /* ---------- UI ---------- */
 function hud(){if(!G||quiet)return;$('hs').textContent=G.done+'/'+G.L.N;$('hst').textContent=G.star;$('hl').textContent='레벨 '+G.n;[0,1,2].forEach(i=>{const b=$('b'+i);b.classList.toggle('on',mode===i);b.lastChild.textContent=S.b[i]||'+'})}
@@ -517,7 +536,7 @@ function moveSave(){const code=S.id?pack():'';
     ['코드로 불러오기',()=>{const o=unpack($('code').value);if(!o){$('nerr').textContent='코드가 맞지 않아요. 전체를 다시 복사해 주세요';return}
       const use=()=>{Object.assign(S,o);save();setCloud(cloud.state);home();toast(o.id+'님 기록을 불러왔어요',2500)};
       if(S.id&&S.lv>1)modal('바꿀까요?',`<p>지금 기록 ${Math.min(S.lv,MAX)}탄을 지우고<br>${o.id}님의 ${Math.min(o.lv,MAX)}탄 기록으로 바꿔요.</p>`,[['바꾸기',use],['그만두기',moveSave,'b']],moveSave);else use()}]],()=>S.id?closeModal():gate())}
-function settings(){const inG=$('home').hidden;modal('설정','',[[S.snd?'소리 끄기':'소리 켜기',()=>{S.snd=!S.snd;save();settings()},'b'],...(inG?[['다시 하기',()=>{start(G.n)},'y'],['홈으로',()=>{home()}]]:[['기록 옮기기',moveSave,'y'],...(kakao?[['사파리·크롬으로 열기',()=>goOut()]]:[])])],closeModal);}
+function settings(){const inG=$('home').hidden;modal('설정','',[[S.snd?'소리 끄기':'소리 켜기',()=>{S.snd=!S.snd;save();settings()},'b'],...(inG?[['게임 방법',()=>help(Object.keys(HELP),'게임 방법',settings)],['다시 하기',()=>{start(G.n)},'y'],['홈으로',()=>{home()}]]:[['게임 방법',()=>help(Object.keys(HELP),'게임 방법',settings)],['기록 옮기기',moveSave,'y'],...(kakao?[['사파리·크롬으로 열기',()=>goOut()]]:[])])],closeModal);}
 const paint=(c,n)=>{const L=levelSpec(n),px=makePicture(n,L.W,L.H,L.maxCol),x=c.getContext('2d');c.width=L.W;c.height=L.H;px.forEach((p,i)=>{x.fillStyle=PAL[p];x.fillRect(i%L.W,i/L.W|0,1,1)});return c};
 const thumb=()=>$('card').querySelector('h2').after(paint(document.createElement('canvas'),G.n));
 // 작품집: 화면에 보이는 그림만 그린다
@@ -557,7 +576,7 @@ cv.addEventListener('pointerdown',e=>{if(!G||G.over)return;const b=cv.getBoundin
   if(y>X.by-15){if(x<X.bx||x>=X.bx+X.bw)return;const r=Math.max(0,(y-X.by)/X.ch|0),c=(x-X.bx)/X.cw|0,C=G.L.C;let i=r*C+c;
     // 서 있는 실패는 윗칸까지 솟아 있으므로 그 부분도 눌리게
     if(r<G.L.rows-1&&(y-X.by)/X.ch-r>.68&&G.B[i].t==='e'&&canTake(i+C))i+=C;
-    if(r>=G.L.rows||G.B[i].t!=='s')return;
+    if(r>=G.L.rows)return;if(G.B[i].t==='g')return toast(`상자예요. 화살표 쪽 칸이 비면 실패가 ${G.B[i].q.length}개 더 나와요`,2500);if(G.B[i].t!=='s')return;
     if(mode===1){if(take(i,true))spend(1)}else{mode='';hud();take(i)}}
   else if(y>X.sy-34)for(let j=0;j<=G.slots.length;j++){const p=slotPos(j);if(Math.abs(x-p.x)<p.w/2){if(j===G.slots.length)useBoost(0);else if(mode===2&&G.slots[j]?.fly===1){cut(j);spend(2)}return}}});
 addEventListener('resize',layout);const fit=new ResizeObserver(()=>{if(Math.abs(cv.height-$('app').clientHeight*dpr)>1)layout()});fit.observe($('app'));document.fonts?.ready.then(()=>sprites.clear());
@@ -565,7 +584,7 @@ let last=0;const frame=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if($('mod
 layout();home();requestAnimationFrame(frame);connect();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 켜 둔 채로 있던 게임도 홈 화면으로 돌아오면 새 버전으로 바꾼다
-const VER='3';async function renew(){if(document.hidden||G||!$('modal').hidden||!$('album').hidden||!$('end').hidden)return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&v!==VER&&!G&&sessionStorage.getItem('renew')!==v){sessionStorage.setItem('renew',v);location.reload()}}catch{}}
+const VER='4';async function renew(){if(document.hidden||G||!$('modal').hidden||!$('album').hidden||!$('end').hidden)return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&v!==VER&&!G&&sessionStorage.getItem('renew')!==v){sessionStorage.setItem('renew',v);location.reload()}}catch{}}
 document.addEventListener('visibilitychange',renew);
 window.woolDebug={cloud,save,ending,beatable,moving,colOf,start,update,take,canTake,makeLevel,makePicture,levelSpec,PAL,get G(){return G},S};
 }</script></body></html>
