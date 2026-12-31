@@ -502,15 +502,15 @@ function draw(){if(!G)return;const k=cv.width/400,L=G.L;g.setTransform(k,0,0,k,0
     if(f.t==='txt'){g.globalAlpha=Math.min(1,(1-f.a)*3);outText(f.s,f.x,f.y-f.a*16,30*Math.min(1,.5+f.a*5),'#6fe0ff','#2456b8');g.globalAlpha=1}}
   $('combo').style.opacity=G.ct>0?1:0;$('combo').firstChild.style.width=G.ct*100+'%'}
 function iceAt(b,x,y,z){const s=19*z;g.fillStyle='#48d3efb8';rr(g,x-s,y-s,s*2,s*2,7*z);g.fill();g.strokeStyle='#c9f8ff';g.lineWidth=2*z;g.stroke();g.strokeStyle='#fff';g.beginPath();g.moveTo(x-s*.6,y-s*.2);g.lineTo(x-s*.2,y-s*.65);if(b.ice<3){g.moveTo(x-s,y+s*.3);g.lineTo(x-s*.1,y);g.lineTo(x+s*.3,y+s)}if(b.ice<2){g.moveTo(x-s*.1,y);g.lineTo(x+s*.5,y-s*.3);g.lineTo(x+s*.4,y-s)}g.stroke();outText(b.ice,x+s*.65,y+s*.95,14*z,'#fff','#1784a8')}
-// 실패가 나오는 상자: 다음에 나올 실패가 보이고, 화살표가 나오는 쪽을 가리킨다
+// 실패가 나오는 상자: 다음 색은 물음표로 숨기고, 화살표가 나오는 쪽을 가리킨다
 function box(b,x,y,z){const w=17*z,I='#4a2a10',[ax,ay]=[[0,-1],[1,0],[0,1],[-1,0]][b.d];
   g.lineJoin='round';g.strokeStyle=I;g.lineWidth=2*z;g.fillStyle='#6b3f1c';rr(g,x-w,y-9*z,w*2,12*z,3*z);g.fill();g.stroke();
-  if(b.q.length)drawSpool(b.q[0].c,1,x+(b.d?0:7*z),y-6*z,z*.52);
+  if(b.q.length){const k=z*.68;g.drawImage(disc(CREAM,1),x+(b.d?0:7*z)-22*k,y-8*z-19*k,44*k,40*k)}
   g.fillStyle='#d9964f';rr(g,x-w-1.5*z,y-1*z,w*2+3*z,19*z,3*z);g.fill();g.stroke();g.fillStyle='#efb473';g.fillRect(x-w,y+.5*z,w*2,3*z);
   outText(b.q.length+'개',x,y+14*z,14*z,'#fff',I);
   const cx=x+ax*19*z-(b.d?0:8*z),cy=y+ay*(b.d?17:15)*z,k=7*z;g.beginPath();g.moveTo(cx+ax*k,cy+ay*k);g.lineTo(cx-ax*k*.35-ay*k,cy-ay*k*.35-ax*k);g.lineTo(cx-ax*k*.35+ay*k,cy-ay*k*.35+ax*k);g.closePath();g.strokeStyle='#fff';g.lineWidth=4*z;g.stroke();g.fillStyle='#ff4d3d';g.fill()}
 // 설명 카드용 그림
-const HELP={gen:['실패 상자','화살표 쪽 칸이 비면 상자에서 실패가 하나씩 나와요. 숫자는 남은 개수예요.'],ice:['얼음','길이 열린 뒤 다른 실패 3개를 완성하면 깨져요. 숫자는 남은 횟수예요.'],link:['묶인 실패','두 개가 같이 움직여요. 빈칸이 2개 있어야 꺼낼 수 있어요.'],hid:['물음표','길이 열리면 무슨 색인지 보여요.']};
+const HELP={gen:['실패 상자','화살표 쪽 칸이 비면 상자에서 실패가 하나씩 나와요. 무슨 색인지는 나와 봐야 알아요!'],ice:['얼음','길이 열린 뒤 다른 실패 3개를 완성하면 깨져요. 숫자는 남은 횟수예요.'],link:['묶인 실패','두 개가 같이 움직여요. 빈칸이 2개 있어야 꺼낼 수 있어요.'],hid:['물음표','길이 열리면 무슨 색인지 보여요.']};
 function helpIcon(k){const c=document.createElement('canvas'),old=g,m=3;c.width=c.height=56*m;g=c.getContext('2d');g.scale(m,m);g.fillStyle='#dcecfd';rr(g,1,1,54,54,10);g.fill();
   if(k==='gen')box({d:1,q:[{c:PINK},{c:BLUE},{c:LIME}]},26,28,1.15);
   if(k==='ice'){g.drawImage(disc(BLUE,0),6,8,44,40);iceAt({ice:3},28,28,1.1)}
@@ -584,7 +584,7 @@ let last=0;const frame=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;if($('mod
 layout();home();requestAnimationFrame(frame);connect();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // 켜 둔 채로 있던 게임도 홈 화면으로 돌아오면 새 버전으로 바꾼다
-const VER='4';async function renew(){if(document.hidden||G||!$('modal').hidden||!$('album').hidden||!$('end').hidden)return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&v!==VER&&!G&&sessionStorage.getItem('renew')!==v){sessionStorage.setItem('renew',v);location.reload()}}catch{}}
+const VER='5';async function renew(){if(document.hidden||G||!$('modal').hidden||!$('album').hidden||!$('end').hidden)return;try{const r=await fetch('version.txt',{cache:'no-store'}),v=(await r.text()).trim();if(r.ok&&v!==VER&&!G&&sessionStorage.getItem('renew')!==v){sessionStorage.setItem('renew',v);location.reload()}}catch{}}
 document.addEventListener('visibilitychange',renew);
 window.woolDebug={cloud,save,ending,beatable,moving,colOf,start,update,take,canTake,makeLevel,makePicture,levelSpec,PAL,get G(){return G},S};
 }</script></body></html>
